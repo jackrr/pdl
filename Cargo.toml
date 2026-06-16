@@ -1,0 +1,19 @@
+[package]
+name = "pdl"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0"
+tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.12", features = ["stream"] }
+serde = { version = "1.0", features = ["derive"] }
+toml = "0.8"
+feed-rs = "2.3"
+sha2 = "0.10"
+hex = "0.4"
+futures = "0.3"
+
+[dev-dependencies]
+tempfile = "3"
+mockito = "1"

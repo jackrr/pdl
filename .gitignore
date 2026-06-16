@@ -1,0 +1,9 @@
+/target/
+**/*.rs.bk
+
+# Config files
+config.toml
+
+# IDEs
+*.swp
+*~
