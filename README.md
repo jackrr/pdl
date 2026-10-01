@@ -54,6 +54,7 @@ cleanup = false
     - `alias`: A unique identifier used as the folder name.
     - `max_episodes`: (Optional) Only the most recent N episodes will be kept.
     - `cleanup`: If `true`, files no longer in the latest N episodes will be deleted from disk.
+    - `date_prefix`: (Optional, default `false`) If `true`, episode filenames are prefixed with their publish date as `MM-DD` (e.g. `09-30 Episode Title`).
 
 ## Usage
 

@@ -17,6 +17,9 @@ pub struct PodcastConfig {
     pub max_episodes: Option<usize>,
     /// Whether to remove episodes from the local directory that are no longer in the feed.
     pub cleanup: bool,
+    /// Whether to prefix episode filenames with their publish date ("MM-DD").
+    #[serde(default)]
+    pub date_prefix: bool,
 }
 
 impl PodcastConfig {
@@ -119,7 +122,13 @@ async fn sync_podcast(client: &reqwest::Client, config: &Config, pod: &PodcastCo
             .map(|u| u.to_string());
         
         if let Some(url) = audio_url {
-            let title = entry.title.as_ref().map(|t| t.content.clone()).unwrap_or_else(|| "untitled".to_string());
+            let mut title = entry.title.as_ref().map(|t| t.content.clone()).unwrap_or_else(|| "untitled".to_string());
+            if pod.date_prefix {
+                if let Some(published) = entry.published {
+                    // Filenames can't contain '/', so "MM/DD" is written as "MM-DD"
+                    title = format!("{} {}", published.format("%m-%d"), title);
+                }
+            }
             let sanitized_title = sanitize_filename(&title);
             let url_hash = hash_url(&url);
             // Use first 8 chars of SHA256 hash for uniqueness, safely
@@ -211,6 +220,7 @@ mod tests {
         assert_eq!(config.podcasts[0].alias, "example");
         assert_eq!(config.podcasts[0].max_episodes, Some(5));
         assert!(config.podcasts[0].cleanup);
+        assert!(!config.podcasts[0].date_prefix);
 
         let _ = fs::remove_file(file_path);
     }
@@ -294,6 +304,7 @@ mod tests {
                 alias: "test_pod".to_string(),
                 max_episodes: Some(1),
                 cleanup: true,
+                date_prefix: true,
             }],
         };
 
@@ -305,7 +316,7 @@ mod tests {
         let pod_dir = target_dir.join("test_pod");
         let files: Vec<_> = fs::read_dir(&pod_dir).unwrap().map(|r| r.unwrap().path()).collect();
         assert_eq!(files.len(), 1, "Should only have 1 file due to max_episodes=1");
-        assert!(files[0].to_str().unwrap().contains("Episode 2"));
+        assert!(files[0].to_str().unwrap().contains("01-02 Episode 2"));
 
         // Simulate Episode 3 released, and old one (Episode 2) should be cleaned up
         let rss_content_v3 = format!(r#"<?xml version="1.0" encoding="UTF-8"?>
@@ -335,7 +346,7 @@ mod tests {
         
         let files_v2: Vec<_> = fs::read_dir(&pod_dir).unwrap().map(|r| r.unwrap().path()).collect();
         assert_eq!(files_v2.len(), 1, "Should still have only 1 file");
-        assert!(files_v2[0].to_str().unwrap().contains("Episode 3"));
+        assert!(files_v2[0].to_str().unwrap().contains("01-03 Episode 3"));
         assert!(!files_v2.iter().any(|f| f.to_str().unwrap().contains("Episode 2")), "Episode 2 should have been cleaned up");
 
         // Cleanup after test
@@ -363,6 +374,7 @@ mod tests {
                 alias: "large_pod".to_string(),
                 max_episodes: None,
                 cleanup: false,
+                date_prefix: false,
             }],
         };
 
